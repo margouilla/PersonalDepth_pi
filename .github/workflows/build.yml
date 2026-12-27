@@ -67,6 +67,14 @@ jobs:
             tversion: '12'
             arch: armhf
             tests: light   # émulation qemu : lente, tests allégés
+          - name: Debian 13 armhf (32 bits)
+            runner: ubuntu-24.04
+            image: debian:trixie
+            platform: linux/arm/v7
+            target: debian-armhf
+            tversion: '13'
+            arch: armhf
+            tests: light
           - name: Ubuntu 24.04 x86_64
             runner: ubuntu-24.04
             image: ubuntu:24.04
