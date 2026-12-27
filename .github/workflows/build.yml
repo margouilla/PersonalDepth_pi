@@ -67,6 +67,38 @@ jobs:
             tversion: '12'
             arch: armhf
             tests: light   # émulation qemu : lente, tests allégés
+          - name: Ubuntu 24.04 x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:24.04
+            platform: linux/amd64
+            target: ubuntu-x86_64
+            tversion: '24.04'
+            arch: x86_64
+            tests: 1
+          - name: Ubuntu 24.04 arm64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:24.04
+            platform: linux/arm64
+            target: ubuntu-arm64
+            tversion: '24.04'
+            arch: arm64
+            tests: 1
+          - name: Ubuntu 26.04 x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:26.04
+            platform: linux/amd64
+            target: ubuntu-x86_64
+            tversion: '26.04'
+            arch: x86_64
+            tests: 1
+          - name: Ubuntu 26.04 arm64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:26.04
+            platform: linux/arm64
+            target: ubuntu-arm64
+            tversion: '26.04'
+            arch: arm64
+            tests: 1
     steps:
       - uses: actions/checkout@v5
       - name: Pré-version (tag v0.1.0-beta.4 -> beta.4)
