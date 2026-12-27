@@ -40,7 +40,7 @@ jobs:
             image: debian:trixie
             platform: linux/amd64
             target: debian-x86_64
-            tversion: 'n/a'
+            tversion: '13'
             arch: x86_64
             tests: 1
           - name: Debian 12 / Raspberry Pi OS bookworm arm64
@@ -56,7 +56,7 @@ jobs:
             image: debian:trixie
             platform: linux/arm64
             target: debian-arm64
-            tversion: 'n/a'
+            tversion: '13'
             arch: arm64
             tests: 1
           - name: Debian 12 / Raspberry Pi OS bookworm armhf (32 bits)
