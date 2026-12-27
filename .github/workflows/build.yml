@@ -1,4 +1,4 @@
-# PersonalDepth_pi - compilation Windows / Linux / Raspberry Pi / macOS
+# PersonalDepth_pi - compilation Windows / Linux / Raspberry Pi / macOS / Flatpak
 #
 # - à chaque push sur main, pull request (ou à la main, onglet Actions › Run
 #   workflow) : compilation + tests sur chaque plateforme ; les paquets sont
@@ -239,10 +239,44 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  flatpak:
+    name: Flatpak ${{ matrix.arch }} (OpenCPN de Flathub)
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            runtime: '25.08'
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            runtime: '25.08'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pré-version
+        id: ver
+        shell: bash
+        run: |
+          pre="dev.${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF_NAME#v}"; pre=""; [[ "$v" == *-* ]] && pre="${v#*-}"
+          fi
+          echo "pre=$pre" >> "$GITHUB_OUTPUT"
+      - name: Compilation, tests, paquet
+        run: bash tools/ci/build-flatpak.sh "${{ matrix.runtime }}" "${{ steps.ver.outputs.pre }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   release:
     name: Brouillon de release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, macos, windows]
+    needs: [linux, macos, windows, flatpak]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7
