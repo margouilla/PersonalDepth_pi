@@ -136,7 +136,7 @@ jobs:
     name: macOS 11+ (Intel et Apple Silicon)
     runs-on: macos-15
     env:
-      WX_VERSION: 3.2.6
+      WX_VERSION: 3.2.9
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@v5
@@ -171,11 +171,13 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
       - name: Compilation
+        # wxDEBUG_LEVEL=0 : le wxWidgets d'OpenCPN.app est compilé sans les assertions
+        # (wxTheAssertHandler…) ; sans cette option, OpenCPN ne peut pas charger le plugin
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPD_WITH_GDAL=OFF \
             -DwxWidgets_CONFIG_EXECUTABLE="$HOME/wx-universal/bin/wx-config" \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
-            -DPD_PRE="${{ steps.ver.outputs.pre }}"
+            -DCMAKE_CXX_FLAGS=-DwxDEBUG_LEVEL=0 -DPD_PRE="${{ steps.ver.outputs.pre }}"
           cmake --build build -j"$(sysctl -n hw.ncpu)"
           (cd build && ctest --output-on-failure)
           lipo -info build/libPersonalDepth_pi.dylib
