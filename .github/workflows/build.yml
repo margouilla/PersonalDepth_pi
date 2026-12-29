@@ -1,4 +1,4 @@
-# PersonalDepth_pi - compilation Windows / Linux / Raspberry Pi / macOS
+# PersonalDepth_pi - compilation Windows / Linux / Raspberry Pi / macOS / Flatpak
 #
 # - à chaque push sur main, pull request (ou à la main, onglet Actions › Run
 #   workflow) : compilation + tests sur chaque plateforme ; les paquets sont
@@ -40,7 +40,7 @@ jobs:
             image: debian:trixie
             platform: linux/amd64
             target: debian-x86_64
-            tversion: 'n/a'
+            tversion: '13'
             arch: x86_64
             tests: 1
           - name: Debian 12 / Raspberry Pi OS bookworm arm64
@@ -56,7 +56,7 @@ jobs:
             image: debian:trixie
             platform: linux/arm64
             target: debian-arm64
-            tversion: 'n/a'
+            tversion: '13'
             arch: arm64
             tests: 1
           - name: Debian 12 / Raspberry Pi OS bookworm armhf (32 bits)
@@ -67,6 +67,46 @@ jobs:
             tversion: '12'
             arch: armhf
             tests: light   # émulation qemu : lente, tests allégés
+          - name: Debian 13 armhf (32 bits)
+            runner: ubuntu-24.04
+            image: debian:trixie
+            platform: linux/arm/v7
+            target: debian-armhf
+            tversion: '13'
+            arch: armhf
+            tests: light
+          - name: Ubuntu 24.04 x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:24.04
+            platform: linux/amd64
+            target: ubuntu-x86_64
+            tversion: '24.04'
+            arch: x86_64
+            tests: 1
+          - name: Ubuntu 24.04 arm64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:24.04
+            platform: linux/arm64
+            target: ubuntu-arm64
+            tversion: '24.04'
+            arch: arm64
+            tests: 1
+          - name: Ubuntu 26.04 x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:26.04
+            platform: linux/amd64
+            target: ubuntu-x86_64
+            tversion: '26.04'
+            arch: x86_64
+            tests: 1
+          - name: Ubuntu 26.04 arm64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:26.04
+            platform: linux/arm64
+            target: ubuntu-arm64
+            tversion: '26.04'
+            arch: arm64
+            tests: 1
     steps:
       - uses: actions/checkout@v5
       - name: Pré-version (tag v0.1.0-beta.4 -> beta.4)
@@ -96,7 +136,7 @@ jobs:
     name: macOS 11+ (Intel et Apple Silicon)
     runs-on: macos-15
     env:
-      WX_VERSION: 3.2.6
+      WX_VERSION: 3.2.9
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@v5
@@ -131,11 +171,13 @@ jobs:
           make -j"$(sysctl -n hw.ncpu)"
           make install
       - name: Compilation
+        # wxDEBUG_LEVEL=0 : le wxWidgets d'OpenCPN.app est compilé sans les assertions
+        # (wxTheAssertHandler…) ; sans cette option, OpenCPN ne peut pas charger le plugin
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPD_WITH_GDAL=OFF \
             -DwxWidgets_CONFIG_EXECUTABLE="$HOME/wx-universal/bin/wx-config" \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
-            -DPD_PRE="${{ steps.ver.outputs.pre }}"
+            -DCMAKE_CXX_FLAGS=-DwxDEBUG_LEVEL=0 -DPD_PRE="${{ steps.ver.outputs.pre }}"
           cmake --build build -j"$(sysctl -n hw.ncpu)"
           (cd build && ctest --output-on-failure)
           lipo -info build/libPersonalDepth_pi.dylib
@@ -199,10 +241,44 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  flatpak:
+    name: Flatpak ${{ matrix.arch }} (OpenCPN de Flathub)
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            runtime: '25.08'
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            runtime: '25.08'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pré-version
+        id: ver
+        shell: bash
+        run: |
+          pre="dev.${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF_NAME#v}"; pre=""; [[ "$v" == *-* ]] && pre="${v#*-}"
+          fi
+          echo "pre=$pre" >> "$GITHUB_OUTPUT"
+      - name: Compilation, tests, paquet
+        run: bash tools/ci/build-flatpak.sh "${{ matrix.runtime }}" "${{ steps.ver.outputs.pre }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   release:
     name: Brouillon de release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, macos, windows]
+    needs: [linux, macos, windows, flatpak]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7
